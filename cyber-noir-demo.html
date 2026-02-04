@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>赛博侦探 - 雨夜档案</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Share Tech Mono', monospace;
+            background: #0a0a0a;
+            color: #00ff9f;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        /* Video Background */
+        #video-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0.4;
+            z-index: 0;
+        }
+
+        /* Rain Effect */
+        .rain {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .rain-drop {
+            position: absolute;
+            width: 2px;
+            height: 50px;
+            background: linear-gradient(transparent, rgba(0, 255, 159, 0.3));
+            animation: fall linear infinite;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(100vh);
+            }
+        }
+
+        /* Neon Glow Background */
+        .neon-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at top, rgba(138, 43, 226, 0.15), transparent),
+                        radial-gradient(ellipse at bottom, rgba(0, 255, 159, 0.1), transparent);
+            z-index: 0;
+        }
+
+        /* Page Container */
+        .page {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.8s ease, visibility 0.8s ease;
+            z-index: 10;
+        }
+
+        .page.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Terminal Window */
+        .terminal {
+            background: rgba(10, 10, 10, 0.85);
+            backdrop-filter: blur(10px);
+            border: 2px solid #00ff9f;
+            border-radius: 8px;
+            box-shadow: 0 0 30px rgba(0, 255, 159, 0.3),
+                        inset 0 0 20px rgba(0, 255, 159, 0.05);
+            max-width: 900px;
+            width: 100%;
+            padding: 0;
+            animation: terminalGlow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes terminalGlow {
+            from { box-shadow: 0 0 20px rgba(0, 255, 159, 0.2), inset 0 0 20px rgba(0, 255, 159, 0.05); }
+            to { box-shadow: 0 0 40px rgba(0, 255, 159, 0.4), inset 0 0 20px rgba(0, 255, 159, 0.1); }
+        }
+
+        .terminal-header {
+            background: rgba(0, 255, 159, 0.1);
+            padding: 15px 20px;
+            border-bottom: 1px solid #00ff9f;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .terminal-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ff0055;
+            box-shadow: 0 0 10px #ff0055;
+        }
+
+        .terminal-dot:nth-child(2) {
+            background: #ffaa00;
+            box-shadow: 0 0 10px #ffaa00;
+        }
+
+        .terminal-dot:nth-child(3) {
+            background: #00ff9f;
+            box-shadow: 0 0 10px #00ff9f;
+        }
+
+        .terminal-title {
+            margin-left: 15px;
+            font-family: 'Orbitron', monospace;
+            font-size: 14px;
+            color: #00ff9f;
+            text-shadow: 0 0 10px rgba(0, 255, 159, 0.5);
+        }
+
+        .terminal-body {
+            padding: 40px;
+            min-height: 400px;
+        }
+
+        /* Typography */
+        h1 {
+            font-family: 'Orbitron', monospace;
+            font-size: 3rem;
+            color: #00ff9f;
+            text-shadow: 0 0 20px rgba(0, 255, 159, 0.8),
+                         0 0 40px rgba(0, 255, 159, 0.4);
+            margin-bottom: 20px;
+            letter-spacing: 3px;
+        }
+
+        h2 {
+            font-family: 'Orbitron', monospace;
+            font-size: 2rem;
+            color: #ff0055;
+            text-shadow: 0 0 15px rgba(255, 0, 85, 0.8);
+            margin-bottom: 30px;
+        }
+
+        p {
+            font-size: 1.1rem;
+            line-height: 1.8;
+            color: #00ff9f;
+            margin-bottom: 20px;
+            text-shadow: 0 0 5px rgba(0, 255, 159, 0.3);
+        }
+
+        .glitch {
+            position: relative;
+            animation: glitch 3s infinite;
+        }
+
+        @keyframes glitch {
+            0%, 90%, 100% { transform: translate(0); }
+            92% { transform: translate(-2px, 2px); }
+            94% { transform: translate(2px, -2px); }
+            96% { transform: translate(-2px, -2px); }
+        }
+
+        /* Navigation */
+        .nav-buttons {
+            display: flex;
+            gap: 20px;
+            margin-top: 40px;
+            justify-content: center;
+        }
+
+        .nav-btn {
+            background: transparent;
+            border: 2px solid #00ff9f;
+            color: #00ff9f;
+            padding: 12px 30px;
+            font-family: 'Orbitron', monospace;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-btn:before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 255, 159, 0.2);
+            transition: left 0.3s;
+        }
+
+        .nav-btn:hover:before {
+            left: 0;
+        }
+
+        .nav-btn:hover {
+            box-shadow: 0 0 20px rgba(0, 255, 159, 0.6);
+            text-shadow: 0 0 10px rgba(0, 255, 159, 0.8);
+        }
+
+        /* Typing Effect */
+        .typing {
+            overflow: hidden;
+            border-right: 3px solid #00ff9f;
+            white-space: nowrap;
+            animation: typing 3s steps(40) 1s forwards, blink 0.75s step-end infinite;
+            max-width: 0;
+        }
+
+        @keyframes typing {
+            from { max-width: 0; }
+            to { max-width: 100%; }
+        }
+
+        @keyframes blink {
+            50% { border-color: transparent; }
+        }
+
+        /* Data Block */
+        .data-block {
+            background: rgba(0, 255, 159, 0.05);
+            border-left: 3px solid #ff0055;
+            padding: 20px;
+            margin: 20px 0;
+            position: relative;
+        }
+
+        .data-block:before {
+            content: '>';
+            position: absolute;
+            left: -15px;
+            color: #ff0055;
+            font-size: 20px;
+        }
+
+        .data-label {
+            color: #ffaa00;
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        /* Page Indicator */
+        .page-indicator {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            z-index: 100;
+        }
+
+        .indicator-dot {
+            width: 10px;
+            height: 10px;
+            border: 2px solid #00ff9f;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .indicator-dot.active {
+            background: #00ff9f;
+            box-shadow: 0 0 15px #00ff9f;
+        }
+
+        /* Scanline Effect */
+        .scanline {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                transparent 50%,
+                rgba(0, 255, 159, 0.02) 50%
+            );
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 999;
+            animation: scan 8s linear infinite;
+        }
+
+        @keyframes scan {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(4px); }
+        }
+
+        /* Chat Terminal */
+        .chat-terminal {
+            background: rgba(0, 0, 0, 0.9);
+            border: 2px solid #00ff9f;
+            border-radius: 8px;
+            padding: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+
+        .chat-message {
+            margin-bottom: 15px;
+            padding: 10px;
+            border-left: 3px solid #00ff9f;
+            background: rgba(0, 255, 159, 0.05);
+        }
+
+        .chat-message.ai {
+            border-left-color: #ff0055;
+        }
+
+        .chat-input-container {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .chat-input {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #00ff9f;
+            color: #00ff9f;
+            padding: 12px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 14px;
+        }
+
+        .chat-input:focus {
+            outline: none;
+            box-shadow: 0 0 15px rgba(0, 255, 159, 0.5);
+        }
+
+        .chat-send {
+            background: transparent;
+            border: 2px solid #ff0055;
+            color: #ff0055;
+            padding: 12px 25px;
+            font-family: 'Orbitron', monospace;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .chat-send:hover {
+            background: rgba(255, 0, 85, 0.2);
+            box-shadow: 0 0 20px rgba(255, 0, 85, 0.6);
+        }
+    </style>
+</head>
+<body>
+    <!-- Background Effects -->
+    <div class="neon-bg"></div>
+    <div class="rain" id="rain"></div>
+    <div class="scanline"></div>
+
+    <!-- Page 1: Home -->
+    <div class="page active" id="page1">
+        <div class="terminal">
+            <div class="terminal-header">
+                <div class="terminal-dot"></div>
+                <div class="terminal-dot"></div>
+                <div class="terminal-dot"></div>
+                <div class="terminal-title">CYBER_DETECTIVE.exe</div>
+            </div>
+            <div class="terminal-body">
+                <h1 class="glitch">// 雨夜档案</h1>
+                <p class="typing" style="animation-delay: 0.5s;">系统初始化中...</p>
+                <div class="data-block" style="margin-top: 40px;">
+                    <div class="data-label">档案编号</div>
+                    <p>AI_LEARNING_PROJECT_2026</p>
+                </div>
+                <div class="data-block">
+                    <div class="data-label">状态</div>
+                    <p>在线 | 等待指令</p>
+                </div>
+                <div class="nav-buttons">
+                    <button class="nav-btn" onclick="goToPage(2)">进入档案 →</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Page 2: Project Roadmap -->
+    <div class="page" id="page2">
+        <div class="terminal">
+            <div class="terminal-header">
+                <div class="terminal-dot"></div>
+                <div class="terminal-dot"></div>
+                <div class="terminal-dot"></div>
+                <div class="terminal-title">PROJECT_ROADMAP.log</div>
+            </div>
+            <div class="terminal-body">
+                <h2>// 项目路演</h2>
+                <div class="data-block">
+                    <div class="data-label">[01] 痛点发现</div>
+                    <p>传统学习方式缺乏互动性和个性化体验...</p>
+                </div>
+                <div class="data-block">
+                    <div class="data-label">[02] MVP产品</div>
+                    <p>构建沉浸式AI学习展示平台，融合赛博美学与智能交互...</p>
+                </div>
+                <div class="data-block">
+                    <div class="data-label">[03] 成长轨迹</div>
+                    <p>从概念到实现，探索AI辅助开发的无限可能...</p>
+                </div>
+                <div class="nav-buttons">
+                    <button class="nav-btn" onclick="goToPage(1)">← 返回</button>
+                    <button class="nav-btn" onclick="goToPage(3)">学习复盘 →</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Page 3: Learning Review -->
+    <div class="page" id="page3">
+        <div class="terminal">
+            <div class="terminal-header">
+                <div class="terminal-dot"></div>
+                <div class="terminal-dot"></div>
+                <div class="terminal-dot"></div>
+                <div class="terminal-title">LEARNING_REVIEW.md</div>
+            </div>
+            <div class="terminal-body">
+                <h2>// 学习复盘</h2>
+                <div class="data-block">
+                    <div class="data-label">核心收获</div>
+                    <p>✓ AI API集成与应用<br>
+                       ✓ 前端3D可视化技术<br>
+                       ✓ Prompt Engineering实践<br>
+                       ✓ 全栈开发能力提升</p>
+                </div>
+                <div class="data-block">
+                    <div class="data-label">学习心得</div>
+                    <p>在这个赛博时代，AI不仅是工具，更是创作伙伴。通过代码与AI的对话，我们正在重新定义人机协作的边界...</p>
+                </div>
+                <div class="nav-buttons">
+                    <button class="nav-btn" onclick="goToPage(2)">← 返回</button>
+                    <button class="nav-btn" onclick="goToPage(4)">AI对话 →</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Page 4: AI Chat -->
+    <div class="page" id="page4">
+        <div class="terminal">
+            <div class="terminal-header">
+                <div class="terminal-dot"></div>
+                <div class="terminal-dot"></div>
+                <div class="terminal-dot"></div>
+                <div class="terminal-title">AI_TERMINAL.interface</div>
+            </div>
+            <div class="terminal-body">
+                <h2>// AI 情报分析员</h2>
+                <p style="color: #ffaa00;">连接到神经网络...</p>
+                <div class="chat-terminal" id="chatMessages">
+                    <div class="chat-message ai">
+                        <div class="data-label">AI_AGENT</div>
+                        <p>你好，我是这个档案的情报分析员。有什么想了解的吗？</p>
+                    </div>
+                </div>
+                <div class="chat-input-container">
+                    <input type="text" class="chat-input" id="chatInput" placeholder="输入你的问题..." onkeypress="handleChatKeyPress(event)">
+                    <button class="chat-send" onclick="sendMessage()">发送</button>
+                </div>
+                <div class="nav-buttons">
+                    <button class="nav-btn" onclick="goToPage(3)">← 返回</button>
+                    <button class="nav-btn" onclick="goToPage(1)">回到首页</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Page Indicator -->
+    <div class="page-indicator">
+        <div class="indicator-dot active" onclick="goToPage(1)"></div>
+        <div class="indicator-dot" onclick="goToPage(2)"></div>
+        <div class="indicator-dot" onclick="goToPage(3)"></div>
+        <div class="indicator-dot" onclick="goToPage(4)"></div>
+    </div>
+
+    <script>
+        // Create Rain Effect
+        function createRain() {
+            const rain = document.getElementById('rain');
+            for (let i = 0; i < 100; i++) {
+                const drop = document.createElement('div');
+                drop.className = 'rain-drop';
+                drop.style.left = Math.random() * 100 + '%';
+                drop.style.animationDuration = (Math.random() * 1 + 0.5) + 's';
+                drop.style.animationDelay = Math.random() * 2 + 's';
+                rain.appendChild(drop);
+            }
+        }
+        createRain();
+
+        // Page Navigation
+        let currentPage = 1;
+
+        function goToPage(pageNum) {
+            // Hide current page
+            document.getElementById('page' + currentPage).classList.remove('active');
+
+            // Update indicators
+            document.querySelectorAll('.indicator-dot').forEach((dot, index) => {
+                dot.classList.remove('active');
+                if (index + 1 === pageNum) {
+                    dot.classList.add('active');
+                }
+            });
+
+            // Show new page
+            setTimeout(() => {
+                document.getElementById('page' + pageNum).classList.add('active');
+                currentPage = pageNum;
+            }, 300);
+        }
+
+        // Chat Functions
+        function handleChatKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+
+            if (message) {
+                addChatMessage(message, 'user');
+                input.value = '';
+
+                // Simulate AI response
+                setTimeout(() => {
+                    const responses = [
+                        '正在分析数据库...',
+                        '这是一个很好的问题。让我查询档案...',
+                        '根据神经网络分析，我建议...',
+                        '档案显示：这个项目展示了AI学习的完整旅程...'
+                    ];
+                    const randomResponse = responses[Math.floor(Math.random() * responses.length)];
+                    addChatMessage(randomResponse, 'ai');
+                }, 1000);
+            }
+        }
+
+        function addChatMessage(text, sender) {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'chat-message ' + sender;
+
+            const label = document.createElement('div');
+            label.className = 'data-label';
+            label.textContent = sender === 'user' ? 'USER' : 'AI_AGENT';
+
+            const content = document.createElement('p');
+            content.textContent = text;
+
+            messageDiv.appendChild(label);
+            messageDiv.appendChild(content);
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Glitch Effect on Title
+        setInterval(() => {
+            const glitchElements = document.querySelectorAll('.glitch');
+            glitchElements.forEach(el => {
+                if (Math.random() > 0.95) {
+                    el.style.textShadow = `
+                        ${Math.random() * 10 - 5}px ${Math.random() * 10 - 5}px 0 #ff0055,
+                        ${Math.random() * 10 - 5}px ${Math.random() * 10 - 5}px 0 #00ff9f
+                    `;
+                    setTimeout(() => {
+                        el.style.textShadow = '0 0 20px rgba(0, 255, 159, 0.8), 0 0 40px rgba(0, 255, 159, 0.4)';
+                    }, 50);
+                }
+            });
+        }, 100);
+    </script>
+</body>
+</html>
