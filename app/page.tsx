@@ -52,6 +52,52 @@ export default function Home() {
     return () => window.removeEventListener('wheel', handleWheel)
   }, [currentScreen, isScrolling])
 
+  // 触摸滑动支持
+  useEffect(() => {
+    let touchStartY = 0
+    let touchStartX = 0
+
+    const handleTouchStart = (e: TouchEvent) => {
+      touchStartY = e.touches[0].clientY
+      touchStartX = e.touches[0].clientX
+    }
+
+    const handleTouchEnd = (e: TouchEvent) => {
+      const target = e.target as HTMLElement
+      const isInsideScrollable = target.closest('.scrollable-content')
+
+      if (isInsideScrollable || isScrolling) return
+
+      const touchEndY = e.changedTouches[0].clientY
+      const touchEndX = e.changedTouches[0].clientX
+      const deltaY = touchStartY - touchEndY
+      const deltaX = touchStartX - touchEndX
+
+      // 垂直滑动切换屏幕
+      if (Math.abs(deltaY) > Math.abs(deltaX) && Math.abs(deltaY) > 50) {
+        if (deltaY > 0 && currentScreen < 3) {
+          // 向上滑动，下一屏
+          setIsScrolling(true)
+          setCurrentScreen(prev => prev + 1)
+          setTimeout(() => setIsScrolling(false), 1000)
+        } else if (deltaY < 0 && currentScreen > 0) {
+          // 向下滑动，上一屏
+          setIsScrolling(true)
+          setCurrentScreen(prev => prev - 1)
+          setTimeout(() => setIsScrolling(false), 1000)
+        }
+      }
+    }
+
+    window.addEventListener('touchstart', handleTouchStart)
+    window.addEventListener('touchend', handleTouchEnd)
+
+    return () => {
+      window.removeEventListener('touchstart', handleTouchStart)
+      window.removeEventListener('touchend', handleTouchEnd)
+    }
+  }, [currentScreen, isScrolling])
+
   const goToNextScreen = () => {
     if (!isScrolling && currentScreen < 3) {
       setIsScrolling(true)
@@ -258,8 +304,8 @@ export default function Home() {
             />
           </div>
 
-          <div className="relative z-10 text-center">
-            <h1 className="text-7xl font-bold text-white tracking-wider"
+          <div className="relative z-10 text-center px-4">
+            <h1 className="text-4xl md:text-7xl font-bold text-white tracking-wider"
                 style={{
                   textShadow: '0 0 40px rgba(255,255,255,0.8), 0 0 80px rgba(255,255,255,0.4)',
                   fontFamily: 'system-ui, -apple-system, sans-serif'
@@ -288,9 +334,9 @@ export default function Home() {
           {/* Glow Effect for 3D Model */}
           <div className="absolute right-1/4 top-1/2 -translate-y-1/2 w-96 h-96 bg-orange-600/20 rounded-full blur-3xl" />
 
-          <div className="relative z-10 h-full flex items-center px-20">
-            <div className="w-1/2 space-y-6">
-              <h2 className="text-6xl font-bold text-orange-500 mb-12"
+          <div className="relative z-10 h-full flex items-center px-6 md:px-20">
+            <div className="w-full md:w-1/2 space-y-6">
+              <h2 className="text-3xl md:text-6xl font-bold text-orange-500 mb-8 md:mb-12"
                   style={{
                     fontFamily: 'system-ui, -apple-system, sans-serif',
                     textShadow: '0 0 30px rgba(255,100,50,0.6)'
@@ -300,27 +346,27 @@ export default function Home() {
 
               {/* 项目卡片 */}
               <div className="relative">
-                <div className="bg-black/40 backdrop-blur-md border border-orange-500/30 rounded-lg p-8 min-h-[400px]"
+                <div className="bg-black/40 backdrop-blur-md border border-orange-500/30 rounded-lg p-4 md:p-8 min-h-[350px] md:min-h-[400px]"
                      style={{ fontFamily: "'JetBrains Mono', monospace" }}>
-                  <div className="flex items-start gap-4">
+                  <div className="flex items-start gap-3 md:gap-4">
                     <div className="flex flex-col items-center gap-2">
-                      <span className="text-orange-500 text-xl font-bold">[{projects[currentProjectCard].id}]</span>
-                      <span className="text-4xl">{projects[currentProjectCard].icon}</span>
+                      <span className="text-orange-500 text-lg md:text-xl font-bold">[{projects[currentProjectCard].id}]</span>
+                      <span className="text-2xl md:text-4xl">{projects[currentProjectCard].icon}</span>
                     </div>
                     <div className="flex-1">
-                      <h3 className="text-xl font-bold text-white mb-4 leading-tight">
+                      <h3 className="text-base md:text-xl font-bold text-white mb-3 md:mb-4 leading-tight">
                         {projects[currentProjectCard].title}
                       </h3>
-                      <div className="space-y-4">
-                        <div className="bg-red-900/20 rounded-md p-4 border-l-2 border-red-500">
+                      <div className="space-y-3 md:space-y-4">
+                        <div className="bg-red-900/20 rounded-md p-3 md:p-4 border-l-2 border-red-500">
                           <span className="text-red-400 text-xs font-bold uppercase tracking-wider">痛点场景</span>
-                          <p className="text-gray-300 text-sm mt-2 leading-relaxed">
+                          <p className="text-gray-300 text-xs md:text-sm mt-2 leading-relaxed">
                             {projects[currentProjectCard].pain}
                           </p>
                         </div>
-                        <div className="bg-orange-900/20 rounded-md p-4 border-l-2 border-orange-500">
+                        <div className="bg-orange-900/20 rounded-md p-3 md:p-4 border-l-2 border-orange-500">
                           <span className="text-orange-400 text-xs font-bold uppercase tracking-wider">MVP 思路</span>
-                          <p className="text-gray-200 text-sm mt-2 leading-relaxed">
+                          <p className="text-gray-200 text-xs md:text-sm mt-2 leading-relaxed">
                             {projects[currentProjectCard].mvp}
                           </p>
                         </div>
@@ -329,19 +375,19 @@ export default function Home() {
                         href={projects[currentProjectCard].link}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 mt-4 text-orange-500 text-sm hover:text-orange-400 transition-colors font-medium">
+                        className="inline-flex items-center gap-2 mt-3 md:mt-4 text-orange-500 text-xs md:text-sm hover:text-orange-400 transition-colors font-medium">
                         查看项目 →
                       </a>
                     </div>
                   </div>
                 </div>
 
-                {/* 左右箭头 */}
+                {/* 左右箭头 - 移动端显示在卡片内 */}
                 {currentProjectCard > 0 && (
                   <button
                     onClick={() => setCurrentProjectCard(prev => prev - 1)}
-                    className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-16 text-orange-500/50 hover:text-orange-500 transition-colors">
-                    <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    className="absolute left-2 md:left-0 top-1/2 -translate-y-1/2 md:-translate-x-16 text-orange-500/70 hover:text-orange-500 transition-colors bg-black/50 md:bg-transparent rounded-full p-2 md:p-0">
+                    <svg className="w-6 h-6 md:w-8 md:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                     </svg>
                   </button>
@@ -349,15 +395,15 @@ export default function Home() {
                 {currentProjectCard < projects.length - 1 && (
                   <button
                     onClick={() => setCurrentProjectCard(prev => prev + 1)}
-                    className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-16 text-orange-500/50 hover:text-orange-500 transition-colors">
-                    <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    className="absolute right-2 md:right-0 top-1/2 -translate-y-1/2 md:translate-x-16 text-orange-500/70 hover:text-orange-500 transition-colors bg-black/50 md:bg-transparent rounded-full p-2 md:p-0">
+                    <svg className="w-6 h-6 md:w-8 md:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                     </svg>
                   </button>
                 )}
 
                 {/* 指示点 */}
-                <div className="flex justify-center gap-2 mt-6">
+                <div className="flex justify-center gap-2 mt-4 md:mt-6">
                   {projects.map((_, index) => (
                     <button
                       key={index}
@@ -398,29 +444,29 @@ export default function Home() {
           <div className="absolute right-1/4 top-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-orange-500/20 rounded-full blur-3xl" />
 
           {/* 内容方框往左移动 */}
-          <div className="relative z-10 h-full flex flex-col items-start justify-center pl-16 py-20">
-            <h2 className="text-6xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-blue-400 mb-12"
+          <div className="relative z-10 h-full flex flex-col items-start justify-center pl-6 md:pl-16 pr-6 md:pr-0 py-20">
+            <h2 className="text-3xl md:text-6xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-blue-400 mb-8 md:mb-12"
                 style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>
               VIBE CODING
             </h2>
 
             {/* Vibe卡片 */}
-            <div className="relative max-w-2xl w-full">
-              <div className="bg-black/70 backdrop-blur-xl border border-white/20 rounded-2xl p-10 min-h-[450px]"
+            <div className="relative w-full max-w-2xl">
+              <div className="bg-black/70 backdrop-blur-xl border border-white/20 rounded-2xl p-6 md:p-10 min-h-[400px] md:min-h-[450px]"
                    style={{ fontFamily: "'JetBrains Mono', monospace" }}>
-                <div className="flex items-center gap-4 mb-6">
-                  <span className="text-5xl">{vibeCards[currentVibeCard].icon}</span>
-                  <h3 className={`text-3xl font-bold text-${vibeCards[currentVibeCard].color}-400`}>
+                <div className="flex items-center gap-3 md:gap-4 mb-4 md:mb-6">
+                  <span className="text-3xl md:text-5xl">{vibeCards[currentVibeCard].icon}</span>
+                  <h3 className={`text-xl md:text-3xl font-bold text-${vibeCards[currentVibeCard].color}-400`}>
                     {vibeCards[currentVibeCard].title}
                   </h3>
                 </div>
 
-                <div className="space-y-6">
+                <div className="space-y-4 md:space-y-6 text-sm md:text-base">
                   {vibeCards[currentVibeCard].content.map((item, index) => (
                     <div key={index}>
                       {item.subtitle && (
-                        <div className={`border-l-2 border-${vibeCards[currentVibeCard].color}-500/50 pl-4 mb-4`}>
-                          <p className="text-white font-medium mb-2">{item.subtitle}</p>
+                        <div className={`border-l-2 border-${vibeCards[currentVibeCard].color}-500/50 pl-3 md:pl-4 mb-3 md:mb-4`}>
+                          <p className="text-white font-medium mb-1 md:mb-2">{item.subtitle}</p>
                           <p className="text-gray-200 leading-relaxed">{item.text}</p>
                         </div>
                       )}
@@ -434,12 +480,12 @@ export default function Home() {
                 </div>
               </div>
 
-              {/* 左右箭头 */}
+              {/* 左右箭头 - 移动端显示在卡片内 */}
               {currentVibeCard > 0 && (
                 <button
                   onClick={() => setCurrentVibeCard(prev => prev - 1)}
-                  className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-16 text-blue-500/50 hover:text-blue-500 transition-colors">
-                  <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  className="absolute left-2 md:left-0 top-1/2 -translate-y-1/2 md:-translate-x-16 text-blue-500/70 hover:text-blue-500 transition-colors bg-black/50 md:bg-transparent rounded-full p-2 md:p-0">
+                  <svg className="w-6 h-6 md:w-8 md:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                   </svg>
                 </button>
@@ -447,15 +493,15 @@ export default function Home() {
               {currentVibeCard < vibeCards.length - 1 && (
                 <button
                   onClick={() => setCurrentVibeCard(prev => prev + 1)}
-                  className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-16 text-blue-500/50 hover:text-blue-500 transition-colors">
-                  <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  className="absolute right-2 md:right-0 top-1/2 -translate-y-1/2 md:translate-x-16 text-blue-500/70 hover:text-blue-500 transition-colors bg-black/50 md:bg-transparent rounded-full p-2 md:p-0">
+                  <svg className="w-6 h-6 md:w-8 md:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                   </svg>
                 </button>
               )}
 
               {/* 指示点 */}
-              <div className="flex justify-center gap-2 mt-6">
+              <div className="flex justify-center gap-2 mt-4 md:mt-6">
                 {vibeCards.map((_, index) => (
                   <button
                     key={index}
@@ -493,9 +539,9 @@ export default function Home() {
           {/* Glow Effect for Robot */}
           <div className="absolute right-1/4 top-1/2 -translate-y-1/2 w-96 h-96 bg-purple-500/20 rounded-full blur-3xl" />
 
-          <div className="relative z-10 h-full flex items-center px-20">
-            <div className="w-1/2 max-w-xl">
-              <h2 className="text-5xl font-bold text-purple-300 mb-8"
+          <div className="relative z-10 h-full flex items-center px-6 md:px-20">
+            <div className="w-full md:w-1/2 max-w-xl">
+              <h2 className="text-3xl md:text-5xl font-bold text-purple-300 mb-6 md:mb-8"
                   style={{
                     fontFamily: 'system-ui, -apple-system, sans-serif',
                     textShadow: '0 0 30px rgba(168,85,247,0.6)'
@@ -503,35 +549,35 @@ export default function Home() {
                 AI COMPANION
               </h2>
 
-              <div className="bg-purple-950/40 backdrop-blur-xl border border-purple-500/30 rounded-2xl p-6 h-[500px] flex flex-col">
-                <div ref={chatContainerRef} className="flex-1 overflow-y-auto space-y-4 mb-4 scrollbar-thin scrollbar-thumb-purple-500/30 scrollable-content">
+              <div className="bg-purple-950/40 backdrop-blur-xl border border-purple-500/30 rounded-2xl p-4 md:p-6 h-[450px] md:h-[500px] flex flex-col">
+                <div ref={chatContainerRef} className="flex-1 overflow-y-auto space-y-3 md:space-y-4 mb-3 md:mb-4 scrollbar-thin scrollbar-thumb-purple-500/30 scrollable-content">
                   {messages.map((msg, index) => (
                     <div
                       key={index}
-                      className={`rounded-lg p-4 ${
+                      className={`rounded-lg p-3 md:p-4 ${
                         msg.role === 'assistant'
                           ? 'bg-purple-900/30 border-l-4 border-purple-500'
-                          : 'bg-purple-800/20 border-l-4 border-purple-400 ml-8'
+                          : 'bg-purple-800/20 border-l-4 border-purple-400 ml-4 md:ml-8'
                       }`}
                     >
                       {msg.role === 'assistant' && (
-                        <p className="text-sm text-purple-300 mb-1" style={{ fontFamily: "'JetBrains Mono', monospace" }}>
+                        <p className="text-xs md:text-sm text-purple-300 mb-1" style={{ fontFamily: "'JetBrains Mono', monospace" }}>
                           AI_AGENT
                         </p>
                       )}
                       {msg.role === 'user' && (
-                        <p className="text-sm text-purple-400 mb-1" style={{ fontFamily: "'JetBrains Mono', monospace" }}>
+                        <p className="text-xs md:text-sm text-purple-400 mb-1" style={{ fontFamily: "'JetBrains Mono', monospace" }}>
                           YOU
                         </p>
                       )}
-                      <p className="text-gray-200 whitespace-pre-wrap leading-relaxed">
+                      <p className="text-gray-200 text-sm md:text-base whitespace-pre-wrap leading-relaxed">
                         {msg.content}
                       </p>
                     </div>
                   ))}
                   {isLoading && (
-                    <div className="bg-purple-900/30 rounded-lg p-4 border-l-4 border-purple-500">
-                      <p className="text-sm text-purple-300 mb-1" style={{ fontFamily: "'JetBrains Mono', monospace" }}>
+                    <div className="bg-purple-900/30 rounded-lg p-3 md:p-4 border-l-4 border-purple-500">
+                      <p className="text-xs md:text-sm text-purple-300 mb-1" style={{ fontFamily: "'JetBrains Mono', monospace" }}>
                         AI_AGENT
                       </p>
                       <p className="text-gray-400 flex items-center gap-2">
@@ -543,7 +589,7 @@ export default function Home() {
                   )}
                 </div>
 
-                <div className="flex gap-3">
+                <div className="flex gap-2 md:gap-3">
                   <input
                     type="text"
                     value={inputValue}
@@ -551,18 +597,18 @@ export default function Home() {
                     onKeyPress={handleKeyPress}
                     placeholder="输入你的问题..."
                     disabled={isLoading}
-                    className="flex-1 bg-black/50 border border-purple-500/30 rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-purple-500/60 disabled:opacity-50"
+                    className="flex-1 bg-black/50 border border-purple-500/30 rounded-lg px-3 md:px-4 py-2 md:py-3 text-sm md:text-base text-white placeholder-gray-500 focus:outline-none focus:border-purple-500/60 disabled:opacity-50"
                     style={{ fontFamily: "'JetBrains Mono', monospace" }}
                   />
                   <button
                     onClick={handleSendMessage}
                     disabled={isLoading || !inputValue.trim()}
-                    className="bg-purple-600 hover:bg-purple-500 text-white px-6 py-3 rounded-lg transition-colors font-bold disabled:opacity-50 disabled:cursor-not-allowed">
+                    className="bg-purple-600 hover:bg-purple-500 text-white px-4 md:px-6 py-2 md:py-3 rounded-lg transition-colors font-bold text-sm md:text-base disabled:opacity-50 disabled:cursor-not-allowed">
                     {isLoading ? '...' : '发送'}
                   </button>
                 </div>
 
-                <p className="text-xs text-gray-500 mt-3 text-center" style={{ fontFamily: "'JetBrains Mono', monospace" }}>
+                <p className="text-xs text-gray-500 mt-2 md:mt-3 text-center" style={{ fontFamily: "'JetBrains Mono', monospace" }}>
                   * 由千问API驱动 - 熵翎的数字分身
                 </p>
               </div>
